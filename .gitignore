@@ -1,0 +1,22 @@
+# Build folders
+Debug/
+Release/
+
+# STM32CubeIDE
+.settings/
+.project
+.cproject
+
+# Generated files
+*.log
+*.tmp
+
+# Binaries
+*.elf
+*.bin
+*.map
+*.list
+
+# Object files
+*.o
+*.d
