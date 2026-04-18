@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "st7735.h"
 #include "gfx.h"
+#include "ui.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -68,7 +69,11 @@ static void MX_SPI1_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+uint8_t bat48 = 99;
+uint8_t bat12 = 40;
 
+uint8_t chg48 = 1;
+uint8_t chg12 = 1;
 /* USER CODE END 0 */
 
 /**
@@ -108,14 +113,70 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
+//**********************************************************
   ST7735_FillColor(COLOR_BLACK);
-  ST7735_FillRectRaw(0, 0, 80, 160, COLOR_YELLOW);
-  HAL_Delay(2200);
-  GFX_DrawString(35, 36, "HELLO ROBOTEAM", COLOR_BLACK, COLOR_TRANSPARENT);
+  UI_DrawStatic();
+
+  UI_UpdateBatteryFill(10, 15, 50, 18, bat48);
+  UI_UpdateBatteryFill(95, 15, 50, 18, bat12);
+
+  UI_UpdatePercent(20, 38, bat48);
+  UI_UpdatePercent(105, 38, bat12);
+
+  UI_UpdateChargeIndicator(10, 55, chg48);
+  UI_UpdateChargeIndicator(95, 55, chg12);
+  uint8_t old_bat48 = 255;
+  uint8_t old_bat12 = 255;
+  uint8_t old_chg48 = 255;
+  uint8_t old_chg12 = 255;
 
   while (1)
   {
+      if (bat48 != old_bat48)
+      {
+          UI_UpdateBatteryFill(10, 15, 50, 18, bat48);
+          UI_UpdatePercent(20, 38, bat48);
+          old_bat48 = bat48;
+      }
+
+      if (bat12 != old_bat12)
+      {
+          UI_UpdateBatteryFill(95, 15, 50, 18, bat12);
+          UI_UpdatePercent(105, 38, bat12);
+          old_bat12 = bat12;
+      }
+
+      if (chg48 != old_chg48)
+      {
+          UI_UpdateChargeIndicator(10, 55, chg48);
+          old_chg48 = chg48;
+      }
+
+      if (chg12 != old_chg12)
+      {
+          UI_UpdateChargeIndicator(95, 55, chg12);
+          old_chg12 = chg12;
+      }
+
+      bat48++;
+      if (bat48 > 100) bat48 = 0;
+
+      bat12--;
+      if (bat12 > 100) bat12 = 100;
+
+      chg48 = (bat48 < 100) ? 1 : 0;
+      chg12 = (bat12 < 100) ? 0 : 1;
+
+      HAL_Delay(3500);
   }
+//*************************************************************
+//  ST7735_FillColor(COLOR_BLACK);
+//
+//  GFX_FillRect(10, 10, 40, 20, COLOR_RED);
+//
+//  while (1)
+//  {
+//  }
   /* USER CODE END 3 */
 }
 
@@ -134,7 +195,9 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
-  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI_DIV2;
+  RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL9;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
     Error_Handler();
@@ -144,12 +207,12 @@ void SystemClock_Config(void)
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_1) != HAL_OK)
   {
     Error_Handler();
   }
@@ -178,8 +241,7 @@ static void MX_SPI1_Init(void)
   hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;
   hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;
   hspi1.Init.NSS = SPI_NSS_SOFT;
-  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2
-		  ;
+  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2;
   hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
   hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
   hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
@@ -209,13 +271,13 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2|GPIO_PIN_3|GPIO_PIN_4, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2|GPIO_PIN_3|GPIO_PIN_4, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : PA2 PA3 PA4 */
   GPIO_InitStruct.Pin = GPIO_PIN_2|GPIO_PIN_3|GPIO_PIN_4;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
 /* USER CODE BEGIN MX_GPIO_Init_2 */
